@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>내 혜택 찾기 — 정부 지원금·보조금 조회</title>
+<meta name="description" content="정부·지자체가 공개한 공공서비스 1만여 건 중에서 나이·지역·가구 조건에 맞는 혜택만 골라 보여드려요.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    --blue:#3182f6; --blue-dark:#1b64da; --blue-bg:#e8f3ff;
+    --bg:#f2f4f6; --card:#ffffff;
+    --t1:#191f28; --t2:#4e5968; --t3:#8b95a1; --t4:#b0b8c1;
+    --line:#e5e8eb; --red:#f04452; --red-bg:#fee; --green:#22a06b;
+    --r:16px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    background:var(--bg); color:var(--t1);
+    font-size:15px; line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:0 16px 80px}
+  button{font-family:inherit;cursor:pointer;border:none;background:none}
+  input,select{font-family:inherit;font-size:16px;color:var(--t1)}
+  a{color:inherit;text-decoration:none}
+
+  /* ── 헤더 ── */
+  header{padding:40px 4px 24px}
+  header h1{font-size:26px;font-weight:800;letter-spacing:-.4px;line-height:1.3}
+  header p{margin-top:8px;color:var(--t2);font-size:15px}
+  header p b{color:var(--blue);font-weight:700}
+  .asof{margin-top:6px;font-size:12.5px;color:var(--t3)}
+
+  /* ── 폼 카드 ── */
+  .card{background:var(--card);border-radius:var(--r);padding:24px 20px;box-shadow:0 1px 3px rgba(25,31,40,.04)}
+  .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px}
+  .f{display:flex;flex-direction:column;gap:6px}
+  .f.full{grid-column:1/-1}
+  .f label{font-size:13px;font-weight:600;color:var(--t2)}
+  .f input,.f select{
+    height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;
+    background:#fff;outline:none;appearance:none;-webkit-appearance:none;width:100%;
+    transition:border-color .15s;
+  }
+  .f select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238b95a1' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+  .f input:focus,.f select:focus{border-color:var(--blue)}
+  .f input::placeholder{color:var(--t4)}
+
+  .chips-label{margin:20px 0 10px;font-size:13px;font-weight:600;color:var(--t2)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    padding:9px 14px;border-radius:100px;border:1.5px solid var(--line);
+    font-size:14px;font-weight:500;color:var(--t2);background:#fff;
+    transition:all .12s;user-select:none;
+  }
+  .chip.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-dark);font-weight:700}
+
+  .go{
+    margin-top:22px;width:100%;height:56px;border-radius:14px;
+    background:var(--blue);color:#fff;font-size:17px;font-weight:700;
+    transition:background .15s;
+  }
+  .go:active{background:var(--blue-dark)}
+  .go:disabled{background:var(--t4)}
+
+  /* ── 결과 ── */
+  #result{margin-top:28px;display:none}
+  .rhead{padding:0 4px 4px}
+  .rhead h2{font-size:21px;font-weight:800;letter-spacing:-.3px}
+  .rhead h2 b{color:var(--blue)}
+  .rhead .sub{margin-top:4px;font-size:13.5px;color:var(--t3)}
+  .loosewrap{margin-top:10px;display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--t2)}
+  .loosewrap input{width:18px;height:18px;accent-color:var(--blue)}
+
+  .searchbox{position:relative;margin-top:14px}
+  .searchbox svg{position:absolute;left:14px;top:50%;transform:translateY(-50%)}
+  .searchbox input{
+    width:100%;height:48px;border:none;border-radius:12px;background:var(--card);
+    padding:0 14px 0 42px;outline:none;box-shadow:0 1px 3px rgba(25,31,40,.04);
+  }
+  .tabs{display:flex;gap:6px;margin-top:12px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:none;padding:8px 14px;border-radius:100px;font-size:13.5px;font-weight:600;color:var(--t2);background:var(--card)}
+  .tab.on{background:var(--t1);color:#fff}
+
+  .list{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+  .item{
+    display:block;background:var(--card);border-radius:var(--r);padding:18px 18px 16px;
+    box-shadow:0 1px 3px rgba(25,31,40,.04);transition:transform .1s;
+  }
+  .item:active{transform:scale(.985)}
+  .item h3{font-size:16px;font-weight:700;letter-spacing:-.2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .dday{flex:none;font-size:11.5px;font-weight:800;color:var(--red);background:var(--red-bg);padding:2px 8px;border-radius:6px}
+  .item .desc{margin-top:5px;font-size:13.5px;color:var(--t2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .meta{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+  .badge{font-size:12px;font-weight:600;color:var(--t3);background:var(--bg);padding:3px 9px;border-radius:6px}
+  .badge.local{color:var(--blue-dark);background:var(--blue-bg)}
+  .apply{margin-top:10px;font-size:13.5px;font-weight:700;color:var(--blue)}
+
+  .more{margin:14px 0 0;width:100%;height:50px;border-radius:12px;background:var(--card);font-size:15px;font-weight:600;color:var(--t2);box-shadow:0 1px 3px rgba(25,31,40,.04)}
+
+  .empty{background:var(--card);border-radius:var(--r);padding:44px 24px;text-align:center;margin-top:14px}
+  .empty .face{font-size:34px}
+  .empty h3{margin-top:10px;font-size:16px;font-weight:700}
+  .empty p{margin-top:6px;font-size:13.5px;color:var(--t3)}
+
+  .share{
+    margin-top:18px;width:100%;height:52px;border-radius:14px;
+    background:var(--card);border:1.5px solid var(--line);
+    font-size:15px;font-weight:700;color:var(--t1);
+    display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .share.done{border-color:var(--green);color:var(--green)}
+
+  /* ── 로딩/토스트/면책 ── */
+  #loading{margin-top:28px;text-align:center;color:var(--t3);font-size:14px;display:none}
+  .spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;margin:0 auto 10px;animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  #toast{
+    position:fixed;left:50%;bottom:32px;transform:translateX(-50%) translateY(20px);
+    background:rgba(25,31,40,.92);color:#fff;font-size:14px;font-weight:600;
+    padding:12px 20px;border-radius:100px;opacity:0;pointer-events:none;transition:all .25s;white-space:nowrap;
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  footer{margin-top:44px;padding:0 4px;font-size:12px;color:var(--t3);line-height:1.7}
+  footer strong{color:var(--t2)}
+  @media (max-width:420px){ header h1{font-size:23px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>내가 받을 수 있는<br>정부 혜택 찾기</h1>
+    <p>정부가 공개한 공공서비스 <b id="totalCnt">10,000+</b>건 중에서<br>내 조건을 콕 집어 적어둔 것만 골라드려요.</p>
+    <div class="asof" id="asof"></div>
+  </header>
+
+  <section class="card">
+    <div class="fgrid">
+      <div class="f"><label for="age">나이</label><input id="age" type="number" inputmode="numeric" min="0" max="120" placeholder="예: 34"></div>
+      <div class="f"><label for="sex">성별</label>
+        <select id="sex"><option value="">선택 안 함</option><option value="F">여성</option><option value="M">남성</option></select></div>
+      <div class="f"><label for="sido">사는 시·도</label>
+        <select id="sido"><option value="">선택 안 함</option></select></div>
+      <div class="f"><label for="gu">시·군·구</label><input id="gu" type="text" placeholder="예: 관악구"></div>
+      <div class="f full"><label for="inc">소득 (중위소득 기준)</label>
+        <select id="inc">
+          <option value="">잘 모르겠어요 (소득 안 따짐)</option>
+          <option value="0201">0 ~ 50%</option>
+          <option value="0202">51 ~ 75%</option>
+          <option value="0203">76 ~ 100%</option>
+          <option value="0204">101 ~ 200%</option>
+          <option value="0205">200% 초과</option>
+        </select></div>
+    </div>
+
+    <div class="chips-label">해당되는 걸 모두 골라주세요 <span style="font-weight:400;color:var(--t4)">(선택)</span></div>
+    <div class="chips" id="chips"></div>
+
+    <button class="go" id="go">내 혜택 찾기</button>
+  </section>
+
+  <div id="loading"><div class="spin"></div>혜택 정보를 불러오고 있어요…</div>
+
+  <section id="result">
+    <div class="rhead">
+      <h2 id="rcount"></h2>
+      <div class="sub" id="rsub"></div>
+      <label class="loosewrap"><input type="checkbox" id="loose">대상을 따로 정하지 않은 혜택까지 넓게 보기</label>
+    </div>
+    <div class="searchbox">
+      <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="7" cy="7" r="5.2" stroke="#8b95a1" stroke-width="1.8" fill="none"/><path d="M11 11l3.5 3.5" stroke="#8b95a1" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <input id="q" type="search" placeholder="결과 안에서 검색 (예: 월세, 건강검진)">
+    </div>
+    <div class="tabs" id="tabs"></div>
+    <div class="list" id="list"></div>
+    <button class="more" id="more" style="display:none">더 보기</button>
+    <div class="empty" id="empty" style="display:none">
+      <div class="face">🔍</div>
+      <h3>딱 맞는 혜택을 못 찾았어요</h3>
+      <p>조건을 조금 넓혀볼까요?<br>선택한 항목을 줄이거나, 위의 "넓게 보기"를 켜보세요.</p>
+    </div>
+    <button class="share" id="share">
+      <svg width="15" height="15" viewBox="0 0 15 15"><path d="M5.5 7.5h4M6.6 4.2H4.5a3.3 3.3 0 100 6.6h2.1M8.4 4.2h2.1a3.3 3.3 0 110 6.6H8.4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+      내 조건 그대로 링크 복사
+    </button>
+  </section>
+
+  <footer>
+    <strong>꼭 확인해 주세요.</strong> 여기 뜬 목록은 조건에서 걸러지지 않은 것들이지, 받을 수 있다는 뜻이 아니에요. 실제 지원 여부는 담당 기관이 판단합니다.<br>
+    지역은 소관기관 이름으로 판단하기 때문에 동 단위 사업이나 일부 지방공사·재단 사업은 빠질 수 있어요.<br>
+    <span id="src"></span>
+  </footer>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ───────────────────────── 상수 ───────────────────────── */
+// data.json row 인덱스
+const I = {ID:0,NAME:1,SUM:2,CONTENT:3,DEADLINE:4,METHOD:5,ORG:6,ORGTYPE:7,USER:8,FIELD:9,AGE0:10,AGE1:11,CODES:12};
+const DETAIL = id => "https://www.gov.kr/portal/rcvfvrSvc/dtlEx/" + id;
+
+// 칩: [코드, 라벨, 그룹]  그룹 id=신분 hh=가구 biz=사업자
+const CHIPS = [
+  ["0404","1인가구","hh"],["0411","다자녀","hh"],["0412","무주택","hh"],["0403","한부모·조손","hh"],
+  ["0401","다문화가족","hh"],["0402","북한이탈주민","hh"],["0413","최근 이사왔어요","hh"],["0414","확대가족","hh"],
+  ["0326","근로자·직장인","id"],["0327","구직자·실업자","id"],["0320","대학(원)생","id"],["0319","고등학생","id"],
+  ["0318","중학생","id"],["0317","초등학생","id"],["0302","임산부","id"],["0303","출산·입양","id"],
+  ["0301","예비부모·난임","id"],["0328","장애인","id"],["0330","질병·질환","id"],["0329","국가보훈대상자","id"],
+  ["0313","농업인","id"],["0314","어업인","id"],["1101","예비창업자","biz"],["1102","사업 운영 중","biz"],
+];
+const ID_CODES  = new Set(["0301","0302","0303","0313","0314","0315","0316","0317","0318","0319","0320","0326","0327","0328","0329","0330"]);
+const HH_CODES  = new Set(["0401","0402","0403","0404","0411","0412","0413","0414"]);
+const BIZ_CODES = new Set(["1101","1102","1103"]);
+const NA_ID = "0322", NA_HH = "0410";
+const INC_CODES = new Set(["0201","0202","0203","0204","0205"]);
+
+// 시·도와 기관명 매칭용 별칭 (전북특별자치도 시절 데이터에 '전라북도'가 남아있는 식의 어긋남 흡수)
+const SIDOS = {
+  "서울특별시":["서울"],"부산광역시":["부산"],"대구광역시":["대구"],"인천광역시":["인천"],
+  "광주광역시":["광주"],"대전광역시":["대전"],"울산광역시":["울산"],"세종특별자치시":["세종"],
+  "경기도":["경기"],"강원특별자치도":["강원"],"충청북도":["충청북","충북"],"충청남도":["충청남","충남"],
+  "전북특별자치도":["전라북","전북"],"전라남도":["전라남","전남"],"경상북도":["경상북","경북"],
+  "경상남도":["경상남","경남"],"제주특별자치도":["제주"],
+};
+// 지역 판정이 필요한 기관유형 (중앙행정기관·공공기관은 전국 사업으로 통과)
+const LOCAL_TYPES = new Set(["시군구","광역시도","교육청","지방공기업","지방출자_출연기관"]);
+
+// 분야 탭 매핑
+const TABS = [
+  ["전체", null],
+  ["생활·안정",["생활안정","보호·돌봄","행정·안전"]],
+  ["주거",["주거·자립"]],
+  ["건강",["보건·의료","임신·출산"]],
+  ["교육·보육",["보육·교육"]],
+  ["일자리·창업",["고용·창업"]],
+  ["기타",["농림축산어업","문화·환경"]],
+];
+
+/* ───────────────────────── 상태 ───────────────────────── */
+let DATA = null;          // data.json
+let matched = [];         // 필터 통과 rows (지역 우선 정렬됨)
+let localCount = 0;
+let tab = "전체";
+let shown = 0;
+const PAGE = 30;
+
+/* ───────────────────────── 초기화 ───────────────────────── */
+const $ = s => document.querySelector(s);
+
+// 시도 옵션
+for (const name of Object.keys(SIDOS)) {
+  const o = document.createElement("option");
+  o.value = o.textContent = name;
+  $("#sido").appendChild(o);
+}
+// 칩
+for (const [code,label] of CHIPS) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "chip"; b.textContent = label; b.dataset.code = code;
+  b.onclick = () => b.classList.toggle("on");
+  $("#chips").appendChild(b);
+}
+// 탭
+for (const [name] of TABS) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "tab" + (name==="전체"?" on":""); b.textContent = name;
+  b.onclick = () => { tab = name; document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t===b)); render(true); };
+  $("#tabs").appendChild(b);
+}
+
+/* ───────────────────────── 데이터 로드 ───────────────────────── */
+async function loadData() {
+  if (DATA) return DATA;
+  $("#loading").style.display = "block";
+  const res = await fetch("data.json");
+  DATA = await res.json();
+  $("#loading").style.display = "none";
+  $("#totalCnt").textContent = DATA.총건수.toLocaleString();
+  $("#asof").textContent = "데이터 기준일 " + DATA.기준일 + " · 행정안전부 공공데이터";
+  $("#src").textContent = "출처: " + DATA.출처 + " · 기준일 " + DATA.기준일;
+  return DATA;
+}
+
+/* ───────────────────────── 입력 수집 ───────────────────────── */
+function readForm() {
+  const chips = [...document.querySelectorAll(".chip.on")].map(b => b.dataset.code);
+  return {
+    age: $("#age").value.trim() === "" ? null : Number($("#age").value),
+    sex: $("#sex").value,                     // "F" | "M" | ""
+    sido: $("#sido").value,
+    gu: $("#gu").value.trim().replace(/\s+/g,""),
+    inc: $("#inc").value,                     // "0204" | ""
+    chips,
+    loose: $("#loose").checked,
+  };
+}
+
+/* ───────────────────────── 필터 로직 (빌드준비.md 규칙 4개) ───────────────────────── */
+function guStem(gu) {
+  if (!gu) return "";
+  const s = gu.replace(/(특별자치시|특별자치도|특별시|광역시)$/,"").replace(/(시|군|구)$/,"");
+  return s.length >= 2 ? s : gu;   // 중구→"중" 금지, 2글자 못 되면 원문 유지
+}
+
+function matchService(row, f) {
+  const codes = row[I.CODES] === null ? null : new Set(row[I.CODES] ? row[I.CODES].split(",") : []);
+
+  // 규칙A — 개인·가구 사업만 ('||' 구분자를 토큰으로. 부분문자열 검색 금지)
+  const tokens = row[I.USER].split("||");
+  const allowBiz = f.chips.some(c => BIZ_CODES.has(c));
+  if (!tokens.some(t => t === "개인" || t === "가구" || (allowBiz && t === "소상공인"))) return false;
+
+  if (codes === null) { /* 조건표 자체가 없으면 개인·가구 판정만으로 통과 */ }
+  else {
+    // 성별: 서비스가 성별을 따지면 내 성별 코드가 있어야 함
+    if (f.sex) {
+      const hasG = codes.has("0101") || codes.has("0102");
+      if (hasG && !codes.has(f.sex === "M" ? "0101" : "0102")) return false;
+    }
+    // 규칙D — 연령
+    if (f.age !== null) {
+      const a0 = row[I.AGE0], a1 = row[I.AGE1];
+      if (a0 !== null && f.age < a0) return false;
+      if (a1 !== null && f.age > a1) return false;
+    }
+    // 규칙D — 소득: 서비스에 소득 코드가 하나라도 있으면 내 구간이 켜져 있어야 함
+    if (f.inc) {
+      let hasInc = false;
+      for (const c of INC_CODES) if (codes.has(c)) { hasInc = true; break; }
+      if (hasInc && !codes.has(f.inc)) return false;
+    }
+    // 규칙B — 신분·가구·사업자: 내가 고른 칩이 있는 그룹은, 나를 콕 집어 적은 것만 (엄격)
+    for (const [group, NA] of [[ID_CODES, NA_ID],[HH_CODES, NA_HH],[BIZ_CODES, null]]) {
+      const mine = f.chips.filter(c => group.has(c));
+      if (!mine.length) continue;                       // 이 그룹은 안 골랐음 → 안 따짐
+      const svc = [...codes].filter(c => group.has(c)); // 서비스가 이 그룹에 켜둔 코드
+      if (svc.length) {
+        if (!mine.some(c => codes.has(c))) return false;      // 남을 콕 집음 → 탈락 (넓게 보기여도)
+      } else {
+        if (!f.loose) return false;                            // 해당사항없음/미기재 → 엄격이면 탈락
+      }
+    }
+  }
+
+  // 규칙C — 지역: 지방 기관만 이름으로 판정, 중앙·공공기관은 전국으로 통과
+  // 시군구 기관명은 "서울특별시 관악구" 꼴이라 시도 어간만 보면 옆 동네 구가 전부 통과된다 → 유형별로 가른다
+  if (f.sido || f.gu) {
+    const type = row[I.ORGTYPE];
+    if (LOCAL_TYPES.has(type)) {
+      const org = row[I.ORG];
+      const sidoMatch = f.sido ? SIDOS[f.sido].some(st => org.includes(st)) : null;
+      const guMatch = f.gu ? (org.includes(f.gu) || org.includes(guStem(f.gu))) : null;
+      let ok;
+      if (type === "시군구") {
+        // 내 구가 우선. 구를 안 적었으면 시도 전체 허용. 시도가 정해져 있으면 다른 시도의 동명 구는 차단
+        ok = f.gu ? (guMatch && sidoMatch !== false) : sidoMatch === true;
+      } else if (type === "광역시도" || type === "교육청") {
+        // 시·도 단위 기관: 내 시도면 통과 (서울시가 주는 것도 관악 주민에게 걸리게)
+        ok = f.sido ? sidoMatch === true : guMatch === true;
+      } else {
+        // 지방공기업·지방출자_출연: 이름이 제각각 → 시도 어간이든 구 어간이든 걸리면 통과 (남는 구멍은 면책에 명시)
+        ok = sidoMatch === true || guMatch === true;
+      }
+      if (!ok) return false;
+      return "local";   // 지역 사업 표시 (상단 정렬용)
+    }
+  }
+  return true;
+}
+
+function runSearch() {
+  const f = readForm();
+  const local = [], rest = [];
+  for (const row of DATA.rows) {
+    const r = matchService(row, f);
+    if (r === "local") local.push(row);
+    else if (r) rest.push(row);
+  }
+  localCount = local.length;
+  matched = local.concat(rest);
+  writeHash(f);
+  render(true);
+  $("#result").style.display = "block";
+  $("#result").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+/* ───────────────────────── 렌더 ───────────────────────── */
+function ddayBadge(deadline) {
+  // 문자열 안 마지막 YYYY.M.D 를 마감으로 해석. 파싱 실패·과거·1년 이후는 배지 없음
+  const ms = [...deadline.matchAll(/(20\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})/g)];
+  if (!ms.length) return "";
+  const m = ms[ms.length-1];
+  const d = new Date(+m[1], +m[2]-1, +m[3], 23, 59);
+  if (isNaN(d)) return "";
+  const days = Math.ceil((d - Date.now()) / 86400000);
+  if (days < 0 || days > 365) return "";
+  return `<span class="dday">${days === 0 ? "오늘 마감" : "마감 D-" + days}</span>`;
+}
+
+function visibleRows() {
+  const kw = $("#q").value.trim().toLowerCase();
+  const fields = TABS.find(t => t[0] === tab)[1];
+  return matched.filter(r => {
+    if (fields && !fields.includes(r[I.FIELD])) return false;
+    if (kw && !(r[I.NAME]+" "+r[I.SUM]+" "+r[I.CONTENT]).toLowerCase().includes(kw)) return false;
+    return true;
+  });
+}
+
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+function render(reset) {
+  if (reset) { shown = 0; $("#list").innerHTML = ""; }
+  const rows = visibleRows();
+
+  $("#rcount").innerHTML = `<b>${rows.length.toLocaleString()}개</b>를 찾았어요`;
+  $("#rsub").textContent = localCount
+    ? `우리 지역(시·도 포함) 것 ${localCount.toLocaleString()}개는 위쪽에 올려뒀어요 · 내 조건을 대상으로 콕 집어 적은 것만 셌어요`
+    : `내 조건을 대상으로 콕 집어 적은 것만 셌어요`;
+
+  const frag = document.createDocumentFragment();
+  const end = Math.min(rows.length, shown + PAGE);
+  for (let i = shown; i < end; i++) {
+    const r = rows[i];
+    const a = document.createElement("a");
+    a.className = "item"; a.href = DETAIL(r[I.ID]); a.target = "_blank"; a.rel = "noopener";
+    const isLocal = LOCAL_TYPES.has(r[I.ORGTYPE]);
+    const dl = r[I.DEADLINE] || "";
+    a.innerHTML =
+      `<h3>${esc(r[I.NAME])} ${ddayBadge(dl)}</h3>` +
+      `<div class="desc">${esc(r[I.SUM] || r[I.CONTENT].slice(0,120))}</div>` +
+      `<div class="meta">` +
+        `<span class="badge${isLocal ? " local" : ""}">${esc(r[I.ORG])}</span>` +
+        `<span class="badge">${esc(r[I.FIELD])}</span>` +
+        (dl && dl.length <= 24 ? `<span class="badge">${esc(dl)}</span>` : "") +
+      `</div>` +
+      `<div class="apply">자세히 보기·신청 →</div>`;
+    frag.appendChild(a);
+  }
+  $("#list").appendChild(frag);
+  shown = end;
+
+  $("#empty").style.display = rows.length ? "none" : "block";
+  $("#more").style.display = shown < rows.length ? "block" : "none";
+  $("#more").textContent = `더 보기 (${(rows.length - shown).toLocaleString()}개 남음)`;
+}
+
+/* ───────────────────────── 공유 링크 ───────────────────────── */
+function writeHash(f) {
+  const p = new URLSearchParams();
+  if (f.age !== null) p.set("age", f.age);
+  if (f.sex) p.set("sex", f.sex);
+  if (f.sido) p.set("sido", f.sido);
+  if (f.gu) p.set("gu", f.gu);
+  if (f.inc) p.set("inc", f.inc);
+  if (f.chips.length) p.set("c", f.chips.join(","));
+  if (f.loose) p.set("loose", "1");
+  history.replaceState(null, "", p.toString() ? "#" + p.toString() : location.pathname);
+}
+function applyHash() {
+  if (!location.hash.slice(1)) return false;
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (p.get("age")) $("#age").value = p.get("age");
+  if (p.get("sex")) $("#sex").value = p.get("sex");
+  if (p.get("sido")) $("#sido").value = p.get("sido");
+  if (p.get("gu")) $("#gu").value = p.get("gu");
+  if (p.get("inc")) $("#inc").value = p.get("inc");
+  const cs = new Set((p.get("c") || "").split(",").filter(Boolean));
+  document.querySelectorAll(".chip").forEach(b => b.classList.toggle("on", cs.has(b.dataset.code)));
+  $("#loose").checked = p.get("loose") === "1";
+  return true;
+}
+
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+/* ───────────────────────── 이벤트 ───────────────────────── */
+$("#go").onclick = async () => {
+  $("#go").disabled = true;
+  try { await loadData(); runSearch(); }
+  catch (e) { toast("데이터를 불러오지 못했어요. 새로고침해 주세요."); console.error(e); }
+  finally { $("#go").disabled = false; }
+};
+$("#q").addEventListener("input", () => render(true));
+$("#loose").addEventListener("change", () => runSearch());
+$("#more").onclick = () => render(false);
+$("#share").onclick = async () => {
+  writeHash(readForm());
+  const url = location.href;
+  try { await navigator.clipboard.writeText(url); }
+  catch {
+    const ta = document.createElement("textarea");
+    ta.value = url; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove();
+  }
+  $("#share").classList.add("done");
+  toast("링크를 복사했어요. 붙여넣어 보내면 돼요!");
+  setTimeout(() => $("#share").classList.remove("done"), 1800);
+};
+
+/* ───────────────────────── 시작 ───────────────────────── */
+(async () => {
+  const hasHash = applyHash();
+  await loadData().catch(() => {});
+  if (hasHash && DATA) runSearch();   // 공유 링크로 들어오면 바로 결과까지
+})();
+
+// 검증용 훅 (콘솔·자동테스트에서 실제 코드 경로 호출)
+window.__test = { matchService, readForm, runSearch, guStem, get matched(){ return matched; }, get localCount(){ return localCount; } };
+</script>
+</body>
+</html>
