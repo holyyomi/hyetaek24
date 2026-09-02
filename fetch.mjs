@@ -1,6 +1,6 @@
 // 보조금24(행정안전부_대한민국 공공서비스(혜택) 정보) 전량 수집 스크립트
 // 실행: node fetch.mjs   (같은 폴더 .env 의 GOV24_KEY 사용)
-// 산출: data.json — index.html 이 읽는 검색용 슬림 데이터
+// 산출: data.json (검색·카드용) + detail.json (상세 바텀시트용, 지연 로딩)
 // 주의: 이 파일과 .env 는 내 PC에서만 쓴다. 배포물에 키가 들어가지 않는다.
 
 import { readFileSync, writeFileSync, renameSync } from "node:fs";
@@ -92,8 +92,10 @@ async function fetchAll(key, path, label) {
 }
 
 // ---------- 슬림화 ----------
-// 행 배열 포맷: 키 반복 제거. 상세조회URL은 서비스ID로 100% 유도되므로 제외
-// (검증: 10,967건 전부 https://www.gov.kr/portal/rcvfvrSvc/dtlEx/{서비스ID})
+// 두 파일로 나눈다:
+//  data.json   — 검색·카드 표시용 (첫 화면에서 바로 받음)
+//  detail.json — 상세 바텀시트용 (카드를 처음 누를 때만 받음)
+// 상세조회URL은 서비스ID로 100% 유도되므로 저장하지 않음
 const FIELDS = [
   "서비스ID",
   "서비스명",
@@ -105,11 +107,12 @@ const FIELDS = [
   "소관기관유형",
   "사용자구분",
   "서비스분야",
-  // 아래 3개는 지원조건에서 파생
-  "연령시작", // JA0110 (없으면 null)
-  "연령종료", // JA0111 (없으면 null)
-  "조건코드", // "0101,0204,0326" — JA 접두사 뗀 Y 코드들. 조건표 없으면 null
+  "연령시작",   // JA0110 (없으면 null)
+  "연령종료",   // JA0111 (없으면 null)
+  "조건코드",   // "0101,0204,0326" — JA 접두사 뗀 Y 코드들. 조건표 없으면 null
+  "온라인신청", // 1이면 온라인 신청 사이트가 있음 (필터용)
 ];
+const DETAIL_FIELDS = ["지원대상", "선정기준", "구비서류", "문의처", "온라인신청사이트URL"];
 
 function main() {
   return (async () => {
@@ -118,10 +121,13 @@ function main() {
 
     const list = await fetchAll(key, "/gov24/v3/serviceList", "목록");
     const conds = await fetchAll(key, "/gov24/v3/supportConditions", "지원조건");
+    const details = await fetchAll(key, "/gov24/v3/serviceDetail", "상세");
 
-    // 지원조건을 서비스ID로 인덱싱
+    // 서비스ID로 인덱싱
     const condById = new Map();
     for (const c of conds) condById.set(c["서비스ID"], c);
+    const detailById = new Map();
+    for (const d of details) detailById.set(d["서비스ID"], d);
 
     let noCond = 0;
     const rows = list.map((s) => {
@@ -155,8 +161,22 @@ function main() {
         noCond++;
         row.push(null, null, null); // 조건표 자체가 없는 사업 — 조건 무관으로 취급
       }
+      const d = detailById.get(s["서비스ID"]);
+      const online = d && String(d["온라인신청사이트URL"] || "").trim().startsWith("http");
+      row.push(online ? 1 : 0);
       return row;
     });
+
+    // 상세 파일 — 서비스ID를 키로, DETAIL_FIELDS 순서의 배열
+    const detailMap = {};
+    let onlineCnt = 0;
+    for (const row of rows) {
+      const d = detailById.get(row[0]);
+      if (!d) continue;
+      const vals = DETAIL_FIELDS.map((f) => String(d[f] ?? "").trim());
+      if (vals.some((v) => v)) detailMap[row[0]] = vals;
+      if (row[13]) onlineCnt++;
+    }
 
     const out = {
       기준일: new Date().toISOString().slice(0, 10),
@@ -164,24 +184,31 @@ function main() {
       상세URL패턴: "https://www.gov.kr/portal/rcvfvrSvc/dtlEx/{서비스ID}",
       총건수: rows.length,
       조건표없음: noCond,
+      온라인신청가능: onlineCnt,
       fields: FIELDS,
       rows,
     };
+    const detailOut = { fields: DETAIL_FIELDS, byId: detailMap };
 
     const jsonText = JSON.stringify(out);
+    const detailText = JSON.stringify(detailOut);
 
     // ---------- 유출 방지: 산출물에 키 문자열이 있으면 저장 중단 ----------
-    if (jsonText.includes(key) || jsonText.includes(encodeURIComponent(key))) {
-      fail("data.json 내용에 인증키가 포함되어 있어 저장을 중단했습니다.");
+    for (const [name, text] of [["data.json", jsonText], ["detail.json", detailText]]) {
+      if (text.includes(key) || text.includes(encodeURIComponent(key))) {
+        fail(`${name} 내용에 인증키가 포함되어 있어 저장을 중단했습니다.`);
+      }
     }
 
     // 제자리 쓰기 금지 — 임시파일 후 교체 (feedback-inplace-write-truncates-on-encode-error)
-    const tmp = join(HERE, "data.json.tmp");
-    writeFileSync(tmp, jsonText, "utf-8");
-    renameSync(tmp, join(HERE, "data.json"));
-
-    const mb = (Buffer.byteLength(jsonText) / 1024 / 1024).toFixed(1);
-    console.log(`저장 완료: data.json (${mb}MB, ${rows.length}건, 조건표없음 ${noCond}건)`);
+    for (const [name, text] of [["data.json", jsonText], ["detail.json", detailText]]) {
+      const tmp = join(HERE, name + ".tmp");
+      writeFileSync(tmp, text, "utf-8");
+      renameSync(tmp, join(HERE, name));
+      const mb = (Buffer.byteLength(text) / 1024 / 1024).toFixed(1);
+      console.log(`저장 완료: ${name} (${mb}MB)`);
+    }
+    console.log(`총 ${rows.length}건 · 조건표없음 ${noCond}건 · 온라인신청 가능 ${onlineCnt}건 · 상세 ${Object.keys(detailMap).length}건`);
   })();
 }
 
