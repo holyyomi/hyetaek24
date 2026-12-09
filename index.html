@@ -240,6 +240,16 @@ a{color:inherit;text-decoration:none}
 footer{margin-top:46px;padding:20px 4px 0;border-top:1px solid var(--line);font-size:12px;color:var(--t3);line-height:1.75}
 footer b{color:var(--t2)}
 footer a{color:var(--t2);text-decoration:underline}
+/* 하단 퍼널 — 착한가격업소 1호와 동일한 흐름(네이버 블로그 · 인포크링크) */
+footer .funnel{background:var(--blue-l);border:1px solid #d7e8ff;border-radius:14px;padding:14px 14px 12px;margin:0 0 16px;text-align:left;line-height:1.5}
+footer .funnel h3{margin:0 0 3px;font-size:13.5px;font-weight:800;color:var(--t1);letter-spacing:-.02em}
+footer .funnel p{margin:0 0 10px;font-size:12px;color:#6b7684}
+footer .funnel div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+footer .funnel a{display:block;padding:10px 6px;border-radius:10px;color:#fff;font-size:12.5px;font-weight:700;text-align:center;text-decoration:none;letter-spacing:-.02em}
+footer .funnel a:hover{opacity:.92}
+footer .funnel a.fblog{background:#03c75a}
+footer .funnel a.fhub{background:var(--blue)}
+footer .contact{margin-top:10px;font-size:12px}
 @media (max-width:400px){.hero h1{font-size:27px}.rhead .big{font-size:30px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -323,9 +333,18 @@ footer a{color:var(--t2);text-decoration:underline}
   </section>
 
   <footer>
+    <div class="funnel">
+      <h3>🚀 Next by Yomi AI 실무 자동화 연구소</h3>
+      <p>직장인 칼퇴 솔루션 &amp; 생활 경제 꿀팁을 무료로 받아보세요.</p>
+      <div>
+        <a href="https://blog.naver.com/holyyomi" target="_blank" rel="noopener" class="fblog">네이버 블로그 방문</a>
+        <a href="https://link.inpock.co.kr/next_by_yomi" target="_blank" rel="noopener" class="fhub">공식 허브 (인포크)</a>
+      </div>
+    </div>
     <b>꼭 확인해 주세요.</b> 여기 뜬 목록은 조건에서 걸러지지 않은 것들이지, 받을 수 있다는 뜻이 아니에요. 실제 지원 여부는 담당 기관이 판단합니다.<br>
     지원금액은 안내문에서 자동으로 뽑은 값이라 실제 지급액과 다를 수 있어요. 지역은 소관기관 이름으로 판단하기 때문에 동 단위 사업이나 일부 지방공사·재단 사업은 빠질 수 있습니다.<br>
     <span id="src"></span>
+    <p class="contact">운영: Next by Yomi (개인) · 문의: <a href="mailto:holyyomi@naver.com">holyyomi@naver.com</a></p>
   </footer>
 </div>
 
